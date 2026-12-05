@@ -1,0 +1,32 @@
+name: publish-tick
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the site tick endpoint and fail loudly
+        env:
+          TICK_TOKEN: ${{ secrets.PUBLISH_TICK_TOKEN }}
+        run: |
+          set -u
+          code=$(curl -sS -m 120 -o /tmp/tick.json -w '%{http_code}' \
+            -H "X-API-Token: $TICK_TOKEN" \
+            "https://qissawahikaya.pythonanywhere.com/api/publish/tick") || code=000
+          echo "HTTP $code"
+          cat /tmp/tick.json || true
+          echo
+          if [ "$code" != "200" ]; then echo "::error::tick returned $code"; exit 1; fi
+          python3 - <<'PY'
+          import json, sys
+          d = json.load(open('/tmp/tick.json'))
+          if not d.get('ok'):
+              print('::error::tick not ok:', d); sys.exit(1)
+          print('state=%s ran=%d flipped=%d blocked=%d' % (
+              d.get('state'), len(d.get('ran') or []), len(d.get('flipped') or []), len(d.get('blocked') or [])))
+          PY
