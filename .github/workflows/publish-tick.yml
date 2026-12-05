@@ -16,8 +16,7 @@ jobs:
         run: |
           set -u
           code=$(curl -sS -m 120 -o /tmp/tick.json -w '%{http_code}' \
-            -H "X-API-Token: $TICK_TOKEN" \
-            "https://qissawahikaya.pythonanywhere.com/api/publish/tick") || code=000
+            "https://qissawahikaya.pythonanywhere.com/api/publish/tick?key=$TICK_TOKEN") || code=000
           echo "HTTP $code"
           cat /tmp/tick.json || true
           echo
